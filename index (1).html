@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Don Kebab Tracker</title>
+  <meta name="theme-color" content="#b4501e">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%A5%99%3C/text%3E%3C/svg%3E">
+  <style>
+:root {
+  --bg: #faf6f1; --card: #ffffff; --text: #231a14; --muted: #7a6c62; --line: #e7ddd3;
+  --brand: #b4501e; --brand-ink: #ffffff; --good: #1f7a3f; --bad: #b3261e; --input: #fff8ee;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17120f; --card: #221b16; --text: #f3ebe3; --muted: #a39587; --line: #3a2f27;
+    --brand: #e0763a; --brand-ink: #1a110b; --good: #5ccf85; --bad: #ff8a80; --input: #2b221b;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+}
+.top {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: baseline; justify-content: space-between;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; background: var(--brand); color: var(--brand-ink);
+}
+.top h1 { margin: 0; font-size: 18px; }
+#monthLabel { font-size: 13px; opacity: .9; }
+main { max-width: 720px; margin: 0 auto; padding: 12px; }
+h2 { font-size: 16px; margin: 20px 4px 8px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+h2:first-child { margin-top: 4px; }
+.card, .box {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px;
+}
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.cards .card { margin: 0; }
+.card small { display: block; color: var(--muted); font-size: 12px; }
+.card b { font-size: 20px; }
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 4px 6px; }
+.tbl td { padding: 4px; border-top: 1px solid var(--line); vertical-align: middle; }
+.tbl th.r, .tbl td.r { text-align: right; }
+.tbl tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
+.tbl tr.sub td { color: var(--muted); }
+.tbl .lbl { width: 100%; }
+.pos { color: var(--good); } .neg { color: var(--bad); }
+.in {
+  width: 100%; min-width: 0; padding: 8px; font: inherit; font-size: 16px; text-align: right; color: var(--text);
+  background: var(--input); border: 1px solid var(--line); border-radius: 8px;
+}
+.in.txt { text-align: left; }
+.in:focus { outline: 2px solid var(--brand); outline-offset: -1px; }
+.w60 { width: 64px; } .w70 { width: 76px; } .w90 { width: 96px; }
+.tbl td.num, .tbl td .in { white-space: nowrap; }
+.hint { color: var(--muted); font-size: 12.5px; margin: 6px 4px 12px; }
+.daybar { display: flex; gap: 8px; margin-bottom: 12px; }
+.daybar select, .daybar button { font: inherit; font-size: 17px; }
+.daybar select { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-align: center; }
+button, .btn {
+  font: inherit; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer;
+}
+button.primary { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); font-weight: 600; }
+button.danger { color: var(--bad); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.row select { padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; }
+.field { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid var(--line); }
+.field:first-child { border-top: 0; }
+.field label { flex: 1; }
+.field .in { width: 130px; }
+.field select { padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--input); color: var(--text); font: inherit; font-size: 16px; }
+details { margin-top: 8px; } summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid2 label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 2px; }
+.scroll { overflow-x: auto; }
+.status { font-weight: 700; }
+nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; background: var(--card); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+nav button { flex: 1; border: 0; border-radius: 0; background: none; padding: 8px 0 7px; font-size: 11px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+nav button i { font-style: normal; font-size: 20px; line-height: 1; }
+nav button.active { color: var(--brand); font-weight: 700; }
+@media print { nav, .top, button { display: none; } }
+
+</style>
+</head>
+<body>
+  <header class="top">
+    <h1>🥙 Don Kebab</h1>
+    <span id="monthLabel"></span>
+  </header>
+
+  <main id="view"></main>
+
+  <nav id="nav">
+    <button data-view="day"><i>📝</i>Day</button>
+    <button data-view="summary"><i>🧾</i>Summary</button>
+    <button data-view="profit"><i>💰</i>Profit</button>
+    <button data-view="stock"><i>📦</i>Stock</button>
+    <button data-view="history"><i>📈</i>History</button>
+    <button data-view="setup"><i>⚙️</i>Setup</button>
+  </nav>
+
+<script>
+// Starting data taken from the original Excel tracker.
+// Edit values in the app (Setup tab) rather than here.
+window.DEFAULTS = {
+  "monthLabel": "",
+  "items": [
+    "Empanadas",
+    "Shawarma",
+    "Shawarma grande",
+    "Tikka",
+    "Tikka grande",
+    "Kebab",
+    "Falafel",
+    "Falafel suelto",
+    "Hummus",
+    "Baclava",
+    "Papas fritas",
+    "Pote salsa",
+    "Gaseosa"
+  ],
+  "prices": {
+    "startDay": 16.0,
+    "items": {
+      "Empanadas": {
+        "new": 2000.0,
+        "old": 1500.0
+      },
+      "Shawarma": {
+        "new": 12000.0,
+        "old": 10000.0
+      },
+      "Shawarma grande": {
+        "new": 14000.0,
+        "old": 12000.0
+      },
+      "Tikka": {
+        "new": 10000.0,
+        "old": 8000.0
+      },
+      "Tikka grande": {
+        "new": 12000.0,
+        "old": 10000.0
+      },
+      "Kebab": {
+        "new": 10000.0,
+        "old": 8000.0
+      },
+      "Falafel": {
+        "new": 8000.0,
+        "old": 7000.0
+      },
+      "Falafel suelto": {
+        "new": 6000.0,
+        "old": 5000.0
+      },
+      "Hummus": {
+        "new": 5000.0,
+        "old": 5000.0
+      },
+      "Baclava": {
+        "new": 3000.0,
+        "old": 3000.0
+      },
+      "Papas fritas": {
+        "new": 4000.0,
+        "old": 4000.0
+      },
+      "Pote salsa": {
+        "new": 1500.0,
+        "old": 1500.0
+      },
+      "Gaseosa": {
+        "new": 2500.0,
+        "old": 2500.0
+      }
+    }
+  },
+  "stock": [
+    {
+      "name": "Empanadas",
+      "unit": "c/u",
+      "price": 750.0
+    },
+    {
+      "name": "Shawarma meat",
+      "unit": "kilo",
+      "price": 17000.0
+    },
+    {
+      "name": "Tikka",
+      "unit": "kilo",
+      "price": 9000.0
+    },
+    {
+      "name": "Kebab",
+      "unit": "c/u",
+      "price": 1400.0
+    },
+    {
+      "name": "Falafel",
+      "unit": "kilo",
+      "price": 4000.0
+    },
+    {
+      "name": "Hummus",
+      "unit": "c/u",
+      "price": 1000.0
+    },
+    {
+      "name": "Baclava",
+      "unit": "c/u",
+      "price": 1200.0
+    },
+    {
+      "name": "Pan",
+      "unit": "c/u",
+      "price": 350.0
+    },
+    {
+      "name": "Papas",
+      "unit": "kilo",
+      "price": 1500.0
+    },
+    {
+      "name": "Salsa",
+      "unit": "c/u",
+      "price": 500.0
+    },
+    {
+      "name": "Gaseosa",
+      "unit": "c/u",
+      "price": 0.0
+    },
+    {
+      "name": "Salad / vegetables",
+      "unit": "$",
+      "price": 1.0
+    },
+    {
+      "name": "Other",
+      "unit": "$",
+      "price": 1.0
+    }
+  ],
+  "recipe": {
+    "grams": {
+      "Shawarma": 150.0,
+      "Shawarma grande": 200.0,
+      "Tikka": 130.0,
+      "Tikka grande": 200.0,
+      "Falafel": 120.0,
+      "Falafel suelto": 120.0
+    },
+    "papasPerKilo": 3.0,
+    "saladPerSandwich": 500.0
+  },
+  "uber": {
+    "commission": 0.03,
+    "fee": 1815.0
+  },
+  "expenses": [
+    {
+      "name": "Rent",
+      "amount": 1030000.0
+    },
+    {
+      "name": "Joaco",
+      "amount": 405000.0
+    },
+    {
+      "name": "Expensas",
+      "amount": 300000.0
+    },
+    {
+      "name": "Lights",
+      "amount": 230000.0
+    },
+    {
+      "name": "Disposables (approx.)",
+      "amount": 80000.0
+    },
+    {
+      "name": "Monotributo",
+      "amount": 70500.0
+    },
+    {
+      "name": "Shop insurance",
+      "amount": 28000.0
+    },
+    {
+      "name": "Moto insurance",
+      "amount": 14000.0
+    },
+    {
+      "name": "Gas",
+      "amount": 0.0
+    },
+    {
+      "name": "Water",
+      "amount": 0.0
+    },
+    {
+      "name": "Internet / phone",
+      "amount": 0.0
+    },
+    {
+      "name": "Owner's pay",
+      "amount": 0.0
+    },
+    {
+      "name": "Other",
+      "amount": 0.0
+    }
+  ],
+  "settings": {
+    "costBasis": 1,
+    "daysOpen": 28,
+    "desiredProfit": 0
+  },
+  "days": {},
+  "stockCount": {},
+  "monthlyRecord": [
+    {
+      "sales": "",
+      "stockCost": "",
+      "expenses": ""
+    },
+    {
+      "sales": "",
+      "stockCost": "",
+      "expenses": ""
+    },
+    {
+      "sales": "",
+      "stockCost": "",
+      "expenses": ""
+    },
+    {
+      "sales": "",
+      "stockCost": "",
+      "expenses": ""
+    },
+    {
+      "sales": "",
+      "stockCost": "",
+      "expenses": ""
+    },
+    {
+      "sales": "",
+      "stockCost": "",
+      "expenses": ""
+    },
+    {
+      "sales": "",
+      "stockCost": "",
+      "expenses": ""
+    },
+    {
+      "sales": "",
+      "stockCost": "",
+      "expenses": ""
+    },
+    {
+      "sales": "",
+      "stockCost": "",
+      "expenses": ""
+    },
+    {
+      "sales": "",
+      "stockCost": "",
+      "expenses": ""
+    },
+    {
+      "sales": "",
+      "stockCost": "",
+      "expenses": ""
+    },
+    {
+      "sales": "",
+      "stockCost": "",
+      "expenses": ""
+    }
+  ],
+  "stockHistory": [
+    {
+      "label": "Jun 12-19",
+      "from": "2026-06-12",
+      "to": "2026-06-19",
+      "stock": 357800.0,
+      "sales": 50000.0
+    },
+    {
+      "label": "Jun 20-27",
+      "from": "2026-06-20",
+      "to": "2026-06-27",
+      "stock": 405700.0,
+      "sales": ""
+    },
+    {
+      "label": "Jun 28-Jul 4",
+      "from": "2026-06-28",
+      "to": "2026-07-04",
+      "stock": 307000.0,
+      "sales": ""
+    },
+    {
+      "label": "Jul 5-11",
+      "from": "2026-07-05",
+      "to": "2026-07-11",
+      "stock": 441750.0,
+      "sales": ""
+    },
+    {
+      "label": "Jul 12-18",
+      "from": "2026-07-12",
+      "to": "2026-07-18",
+      "stock": 316550.0,
+      "sales": ""
+    },
+    {
+      "label": "Jul 19-25",
+      "from": "2026-07-19",
+      "to": "2026-07-25",
+      "stock": 342450.0,
+      "sales": ""
+    },
+    {
+      "label": "Jul 26-Aug 1",
+      "from": "2026-07-26",
+      "to": "2026-08-01",
+      "stock": 444550.0,
+      "sales": ""
+    },
+    {
+      "label": "Aug 2-8",
+      "from": "2026-08-02",
+      "to": "2026-08-08",
+      "stock": 446550.0,
+      "sales": ""
+    },
+    {
+      "label": "Aug 9-15",
+      "from": "2026-08-09",
+      "to": "2026-08-15",
+      "stock": 533820.0,
+      "sales": ""
+    },
+    {
+      "label": "Aug 16-22",
+      "from": "2026-08-16",
+      "to": "2026-08-22",
+      "stock": 373700.0,
+      "sales": ""
+    },
+    {
+      "label": "Aug 23-29",
+      "from": "2026-08-23",
+      "to": "2026-08-29",
+      "stock": 380750.0,
+      "sales": ""
+    },
+    {
+      "label": "Aug 30-Sep 5",
+      "from": "2026-08-30",
+      "to": "2026-09-05",
+      "stock": 396600.0,
+      "sales": ""
+    },
+    {
+      "label": "Sep 6-12",
+      "from": "2026-09-06",
+      "to": "2026-09-12",
+      "stock": 450350.0,
+      "sales": ""
+    },
+    {
+      "label": "Sep 13-19",
+      "from": "2026-09-13",
+      "to": "2026-09-19",
+      "stock": 459550.0,
+      "sales": ""
+    },
+    {
+      "label": "Sep 20-26",
+      "from": "2026-09-20",
+      "to": "2026-09-26",
+      "stock": 300600.0,
+      "sales": ""
+    },
+    {
+      "label": "Sep 27-Oct 3",
+      "from": "2026-09-27",
+      "to": "2026-10-03",
+      "stock": 311550.0,
+      "sales": ""
+    },
+    {
+      "label": "Oct 4-10",
+      "from": "2026-10-04",
+      "to": "2026-10-10",
+      "stock": 479250.0,
+      "sales": ""
+    },
+    {
+      "label": "Oct 11-17",
+      "from": "2026-10-11",
+      "to": "2026-10-17",
+      "stock": 409300.0,
+      "sales": ""
+    },
+    {
+      "label": "Oct 18-24",
+      "from": "2026-10-18",
+      "to": "2026-10-24",
+      "stock": 368650.0,
+      "sales": ""
+    },
+    {
+      "label": "Oct 25-31",
+      "from": "2026-10-25",
+      "to": "2026-10-31",
+      "stock": 425750.0,
+      "sales": ""
+    },
+    {
+      "label": "Nov 1-7",
+      "from": "2026-11-01",
+      "to": "2026-11-07",
+      "stock": 369250.0,
+      "sales": 1347000.0
+    },
+    {
+      "label": "Nov 8-14",
+      "from": "2026-11-08",
+      "to": "2026-11-14",
+      "stock": 459850.0,
+      "sales": 1484000.0
+    },
+    {
+      "label": "Nov 15-21",
+      "from": "2026-11-15",
+      "to": "2026-11-21",
+      "stock": 425960.0,
+      "sales": 1588500.0
+    }
+  ]
+};
+
+</script>
+<script>
+/* Calculation engine: a direct port of the Excel formulas.
+   Pure functions, no DOM, so it can be tested in Node. */
+(function (root) {
+  'use strict';
+
+  // Accepts numbers or text typed with a comma or a dot as decimal separator.
+  const num = (v) => {
+    if (v === null || v === undefined || v === '') return 0;
+    const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.'));
+    return Number.isFinite(n) ? n : 0;
+  };
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const has = (v) => v !== undefined && v !== null && v !== '';
+  const weekOf = (day) => Math.min(5, Math.ceil(day / 7)); // days 29-31 are week 5
+
+  function salePrice(s, item, day, override) {
+    if (has(override)) return num(override);
+    const p = (s.prices.items && s.prices.items[item]) || {};
+    return day >= num(s.prices.startDay) ? num(p.new) : num(p.old);
+  }
+
+  function calcDay(s, n) {
+    const d = (s.days && s.days[n]) || {};
+    const lines = s.items.map((item) => {
+      const price = salePrice(s, item, n, d.price && d.price[item]);
+      const qty = num(d.qty && d.qty[item]);
+      return { item, price, qty, total: price * qty };
+    });
+    const totalSales = sum(lines.map((l) => l.total));
+    const discounts = num(d.discount);
+    const tips = num(d.tips);
+    const inStoreNet = totalSales - discounts + tips;
+
+    const orders = (d.uber || []).map(num);
+    const uberSubtotal = sum(orders);
+    const uberCount = orders.filter((x) => x > 0).length;
+    const commission = uberSubtotal * num(s.uber.commission);
+    const delivery = uberCount * num(s.uber.fee);
+    const uberNet = uberSubtotal - commission - delivery;
+
+    const stockLines = s.stock.map((it) => {
+      const st = (d.stock && d.stock[it.name]) || {};
+      const ov = d.stockPrice && d.stockPrice[it.name];
+      const price = has(ov) ? num(ov) : num(it.price);
+      const bought = num(st.bought);
+      const extra = num(st.extra);
+      return { name: it.name, unit: it.unit, bought, extra, qty: bought + extra, price, cost: (bought + extra) * price };
+    });
+    const stockCost = sum(stockLines.map((l) => l.cost));
+
+    return {
+      lines, totalSales, discounts, tips, inStoreNet,
+      uberSubtotal, uberCount, commission, delivery, uberNet,
+      daySales: totalSales - discounts + uberSubtotal, // "SALES TODAY"
+      stockLines, stockCost,
+    };
+  }
+
+  // Estimated cost per sold item, from purchase prices and recipes.
+  function estCosts(s) {
+    const buy = {};
+    s.stock.forEach((it) => { buy[it.name] = num(it.price); });
+    const g = s.recipe.grams || {};
+    const pan = buy['Pan'] || 0;
+    const salad = num(s.recipe.saladPerSandwich);
+    const ppk = num(s.recipe.papasPerKilo);
+    const kg = (ingredient, grams) => (buy[ingredient] || 0) * num(grams) / 1000;
+    return {
+      'Empanadas': buy['Empanadas'] || 0,
+      'Shawarma': kg('Shawarma meat', g['Shawarma']) + pan + salad,
+      'Shawarma grande': kg('Shawarma meat', g['Shawarma grande']) + pan + salad,
+      'Tikka': kg('Tikka', g['Tikka']) + pan + salad,
+      'Tikka grande': kg('Tikka', g['Tikka grande']) + pan + salad,
+      'Kebab': (buy['Kebab'] || 0) + pan + salad,
+      'Falafel': kg('Falafel', g['Falafel']) + pan + salad,
+      'Falafel suelto': kg('Falafel', g['Falafel suelto']),
+      'Hummus': buy['Hummus'] || 0,
+      'Baclava': buy['Baclava'] || 0,
+      'Papas fritas': ppk ? (buy['Papas'] || 0) / ppk : 0,
+      'Pote salsa': buy['Salsa'] || 0,
+      'Gaseosa': buy['Gaseosa'] || 0,
+    };
+  }
+
+  function calcMonth(s) {
+    const days = [];
+    for (let n = 1; n <= 31; n++) days.push(calcDay(s, n));
+
+    // --- Summary
+    const items = s.items.map((item, i) => ({
+      item,
+      units: sum(days.map((d) => d.lines[i].qty)),
+      sales: sum(days.map((d) => d.lines[i].total)),
+    }));
+    const inStoreSales = sum(items.map((x) => x.sales));
+    const discounts = sum(days.map((d) => d.discounts));
+    const tips = sum(days.map((d) => d.tips));
+    const inStoreNet = inStoreSales - discounts + tips;
+    const uberSubtotal = sum(days.map((d) => d.uberSubtotal));
+    const uberOrders = sum(days.map((d) => d.uberCount));
+    const uberCommission = sum(days.map((d) => d.commission));
+    const uberDelivery = sum(days.map((d) => d.delivery));
+    const uberNet = uberSubtotal - uberCommission - uberDelivery;
+    const grandTotal = inStoreNet + uberNet;
+    const weekSales = [0, 0, 0, 0, 0];
+    const weekPurchases = [0, 0, 0, 0, 0];
+    days.forEach((d, i) => {
+      weekSales[weekOf(i + 1) - 1] += d.daySales;
+      weekPurchases[weekOf(i + 1) - 1] += d.stockCost;
+    });
+
+    // --- Stock
+    const stock = s.stock.map((it, i) => {
+      const qtyByWeek = [0, 0, 0, 0, 0];
+      days.forEach((d, di) => { qtyByWeek[weekOf(di + 1) - 1] += d.stockLines[i].qty; });
+      const cost = sum(days.map((d) => d.stockLines[i].cost));
+      const cnt = (s.stockCount && s.stockCount[it.name]) || {};
+      const opening = num(cnt.opening);
+      const closing = num(cnt.closing);
+      return {
+        name: it.name, unit: it.unit, price: num(it.price),
+        qty: sum(qtyByWeek), qtyByWeek, cost,
+        opening, closing,
+        openingValue: opening * num(it.price), closingValue: closing * num(it.price),
+      };
+    });
+    const purchases = sum(stock.map((x) => x.cost));
+    const openingValue = sum(stock.map((x) => x.openingValue));
+    const closingValue = sum(stock.map((x) => x.closingValue));
+    const actualUsed = openingValue + purchases - closingValue;
+
+    // --- Profit
+    const cost = estCosts(s);
+    const perItem = items.map((x) => {
+      const est = x.units * (cost[x.item] || 0);
+      return { item: x.item, units: x.units, sales: x.sales, estCost: est, profit: x.sales - est, margin: x.sales ? (x.sales - est) / x.sales : 0 };
+    });
+    const estTotal = sum(perItem.map((x) => x.estCost));
+    const revenue = inStoreSales - discounts + uberSubtotal;
+    const costBasis = num(s.settings.costBasis);
+    const stockCostUsed = costBasis === 2 ? estTotal : actualUsed;
+    const grossProfit = revenue - stockCostUsed;
+    const uberFees = uberCommission + uberDelivery;
+    const expensesTotal = sum((s.expenses || []).map((e) => num(e.amount)));
+    const netProfit = grossProfit - uberFees - expensesTotal;
+    const daysOpen = num(s.settings.daysOpen);
+    const desired = num(s.settings.desiredProfit);
+    const grossMargin = revenue ? grossProfit / revenue : 0;
+    const netMargin = revenue ? netProfit / revenue : 0;
+    const breakEven = grossMargin <= 0 ? 0 : expensesTotal / grossMargin;
+    const breakEvenPerDay = daysOpen ? breakEven / daysOpen : 0;
+    const dailyTarget = grossMargin <= 0 || daysOpen === 0 ? 0 : (expensesTotal + desired) / grossMargin / daysOpen;
+    const daysWithSales = days.filter((d) => d.daySales > 0).length;
+    const avgPerDay = daysWithSales ? revenue / daysWithSales : 0;
+    const projected = avgPerDay * daysOpen;
+    const status = daysWithSales === 0 ? '-' : projected >= breakEven ? 'Above break-even' : 'Below break-even';
+
+    return {
+      days, items, inStoreSales, discounts, tips, inStoreNet,
+      uberSubtotal, uberOrders, uberCommission, uberDelivery, uberNet,
+      grandTotal, weekSales, weekPurchases,
+      stock, purchases, openingValue, closingValue, actualUsed,
+      cost, perItem, estTotal,
+      revenue, stockCostUsed, grossProfit, uberFees, expensesTotal, netProfit,
+      foodCostActualPct: revenue ? actualUsed / revenue : 0,
+      foodCostEstPct: revenue ? estTotal / revenue : 0,
+      grossMargin, netMargin, breakEven, breakEvenPerDay, dailyTarget,
+      daysWithSales, avgPerDay, projected, status,
+      daysOpen,
+    };
+  }
+
+  // --- Weekly stock history + split into calendar months
+  const dayNum = (iso) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : null;
+  };
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  function calcStockHistory(rows) {
+    const list = (rows || []).map((r) => ({
+      ...r,
+      stockN: has(r.stock) ? num(r.stock) : null,
+      salesN: num(r.sales),
+      ratio: num(r.sales) > 0 ? num(r.stock) / num(r.sales) : null,
+    }));
+    const totalStock = sum(list.map((r) => r.stockN || 0));
+    const totalSales = sum(list.map((r) => r.salesN));
+    const counted = list.filter((r) => r.stockN !== null).length;
+    const avgWeek = counted ? totalStock / counted : 0;
+    const ratioTotal = totalSales ? sum(list.filter((r) => r.salesN > 0).map((r) => r.stockN || 0)) / totalSales : null;
+
+    const valid = list.filter((r) => dayNum(r.from) !== null && dayNum(r.to) !== null && dayNum(r.to) >= dayNum(r.from));
+    const months = [];
+    if (valid.length) {
+      const first = new Date(Math.min(...valid.map((r) => dayNum(r.from))) * 86400000);
+      const last = new Date(Math.max(...valid.map((r) => dayNum(r.to))) * 86400000);
+      let y = first.getUTCFullYear();
+      let m = first.getUTCMonth();
+      while (y < last.getUTCFullYear() || (y === last.getUTCFullYear() && m <= last.getUTCMonth())) {
+        const start = Date.UTC(y, m, 1) / 86400000;
+        const end = Date.UTC(y, m + 1, 0) / 86400000;
+        let stock = 0;
+        valid.forEach((r) => {
+          const f = dayNum(r.from);
+          const t = dayNum(r.to);
+          const overlap = Math.max(0, Math.min(t, end) - Math.max(f, start) + 1);
+          stock += (r.stockN || 0) * overlap / (t - f + 1);
+        });
+        months.push({ label: MONTHS[m] + ' ' + y, stock });
+        m++;
+        if (m > 11) { m = 0; y++; }
+      }
+    }
+    const monthsTotal = sum(months.map((x) => x.stock));
+    months.forEach((x) => { x.pct = monthsTotal ? x.stock / monthsTotal : 0; });
+    return { list, totalStock, totalSales, avgWeek, ratioTotal, months, monthsTotal };
+  }
+
+  const api = { num, sum, has, weekOf, calcDay, calcMonth, calcStockHistory, estCosts, MONTHS, dayNum };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Calc = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Don Kebab Tracker - UI. Data lives in this browser (localStorage); use Setup > Backup to export it. */
+(function () {
+  'use strict';
+  const C = window.Calc;
+  const { num, has, MONTHS } = C;
+  const KEY = 'donkebab.tracker.v1';
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  // ---------- state ----------
+  function load() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { saved = {}; }
+    return Object.assign(clone(window.DEFAULTS), saved);
+  }
+  let S = load();
+  let view = 'day';
+  let curDay = Math.min(31, new Date().getDate());
+  let saveIdx = Math.min(11, Math.max(0, new Date().getMonth()));
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
+
+  // ---------- formatting ----------
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = (n) => { const r = Math.round(n); return (r < 0 ? '-$' : '$') + Math.abs(r).toLocaleString('es-AR'); };
+  const qty = (n) => (Math.round(n * 100) / 100).toLocaleString('es-AR');
+  const pct = (n) => (Math.abs(n) < 0.0005 ? 0 : n * 100).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+  const sign = (n) => (n < 0 ? 'neg' : n > 0 ? 'pos' : '');
+
+  // ---------- form helpers ----------
+  function inp(path, val, o = {}) {
+    const t = o.t || 'num';
+    const cls = 'in' + (t === 'text' ? ' txt' : '') + (o.cls ? ' ' + o.cls : '');
+    const type = t === 'date' ? 'date' : 'text';
+    const im = t === 'num' ? ' inputmode="decimal"' : '';
+    return `<input class="${cls}" type="${type}"${im} data-path="${esc(path)}" data-t="${t}" value="${esc(val ?? '')}" placeholder="${esc(o.ph ?? '')}" autocomplete="off">`;
+  }
+  function sel(path, val, opts) {
+    return `<select data-path="${esc(path)}" data-t="sel">${opts.map(([v, l]) =>
+      `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  }
+  const getPath = (path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), S);
+  function setPath(path, raw) {
+    const keys = path.split('.');
+    let o = S;
+    for (let i = 0; i < keys.length - 1; i++) {
+      if (o[keys[i]] == null) o[keys[i]] = /^\d+$/.test(keys[i + 1]) ? [] : {};
+      o = o[keys[i]];
+    }
+    const last = keys[keys.length - 1];
+    if (raw === '') {
+      if (Array.isArray(o)) { o[last] = null; while (o.length && (o[o.length - 1] === null || o[o.length - 1] === undefined)) o.pop(); }
+      else delete o[last];
+    } else o[last] = raw;
+  }
+  const tr = (label, value, cls = '') => `<tr class="${cls}"><td class="lbl">${esc(label)}</td><td class="r">${value}</td></tr>`;
+
+  // ---------- views ----------
+  function dayView() {
+    const d = C.calcDay(S, curDay);
+    const dd = (S.days && S.days[curDay]) || {};
+    const p = `days.${curDay}`;
+    const orders = dd.uber || [];
+    let h = `<div class="daybar"><button data-act="prev">‹</button>
+      <select data-act="pickday">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${i + 1 === curDay ? ' selected' : ''}>Day ${i + 1}</option>`).join('')}</select>
+      <button data-act="next">›</button></div>`;
+    h += `<div class="cards"><div class="card"><small>Sales today (incl. Uber)</small><b>${money(d.daySales)}</b></div>
+      <div class="card"><small>Stock bought today</small><b>${money(d.stockCost)}</b></div></div>`;
+
+    h += `<h2>Sales</h2><div class="box"><table class="tbl"><tr><th>Item</th><th class="r">Price</th><th class="r">Qty</th><th class="r">Total</th></tr>`;
+    d.lines.forEach((l) => {
+      h += `<tr><td class="lbl">${esc(l.item)}</td>
+        <td>${inp(`${p}.price.${l.item}`, dd.price && dd.price[l.item], { ph: l.price, cls: 'w70' })}</td>
+        <td>${inp(`${p}.qty.${l.item}`, dd.qty && dd.qty[l.item], { ph: '0', cls: 'w60' })}</td>
+        <td class="r">${money(l.total)}</td></tr>`;
+    });
+    h += `<tr class="total"><td class="lbl" colspan="3">Total sales</td><td class="r">${money(d.totalSales)}</td></tr></table>
+      <div class="field"><label>Discounts given</label>${inp(`${p}.discount`, dd.discount, { ph: '0' })}</div>
+      <div class="field"><label>Tips received</label>${inp(`${p}.tips`, dd.tips, { ph: '0' })}</div>
+      <table class="tbl">${tr('In-store net (with tips)', money(d.inStoreNet), 'total')}</table></div>
+      <p class="hint">Prices come from Setup (old price before the switch day, new price from it). Type in a price box only to change it for this day.</p>`;
+
+    h += `<h2>Uber Eats orders</h2><div class="box"><div class="grid2">`;
+    for (let i = 0; i <= orders.length; i++) {
+      h += `<div><label>Order ${i + 1}</label>${inp(`${p}.uber.${i}`, orders[i], { ph: 'order total' })}</div>`;
+    }
+    h += `</div><table class="tbl">${tr('Uber subtotal', money(d.uberSubtotal))}${tr('Number of orders', d.uberCount)}
+      ${tr('Commission', '-' + money(d.commission).replace('-', ''), 'sub')}${tr('Delivery fees', '-' + money(d.delivery).replace('-', ''), 'sub')}
+      ${tr('Uber net', money(d.uberNet), 'total')}</table></div>`;
+
+    h += `<h2>Stock purchases</h2><div class="box"><table class="tbl"><tr><th>Item</th><th class="r">Bought</th><th class="r">Extra</th><th class="r">Cost</th></tr>`;
+    d.stockLines.forEach((l) => {
+      const st = (dd.stock && dd.stock[l.name]) || {};
+      h += `<tr><td class="lbl">${esc(l.name)}<br><small class="hint">${esc(l.unit)}</small></td>
+        <td>${inp(`${p}.stock.${l.name}.bought`, st.bought, { ph: '0', cls: 'w70' })}</td>
+        <td>${inp(`${p}.stock.${l.name}.extra`, st.extra, { ph: '0', cls: 'w70' })}</td>
+        <td class="r">${money(l.cost)}</td></tr>`;
+    });
+    h += `<tr class="total"><td class="lbl" colspan="3">Total stock purchases</td><td class="r">${money(d.stockCost)}</td></tr></table>
+      <details><summary>Change today's purchase prices</summary><table class="tbl">`;
+    d.stockLines.forEach((l) => {
+      h += `<tr><td class="lbl">${esc(l.name)}</td><td>${inp(`${p}.stockPrice.${l.name}`, dd.stockPrice && dd.stockPrice[l.name], { ph: l.price, cls: 'w90' })}</td></tr>`;
+    });
+    h += `</table></details></div>
+      <p class="hint">Bought = main purchase, Extra = additional purchase or adjustment. For Salad / vegetables and Other type the pesos spent. Kilo items: use decimals (0.5 = 500 g).</p>`;
+    return h;
+  }
+
+  function summaryView(m) {
+    let h = `<div class="cards"><div class="card"><small>Grand total</small><b>${money(m.grandTotal)}</b></div>
+      <div class="card"><small>Uber net</small><b>${money(m.uberNet)}</b></div></div>
+      <h2>In-store sales</h2><div class="box scroll"><table class="tbl"><tr><th>Item</th><th class="r">Units</th><th class="r">Sales</th></tr>`;
+    m.items.forEach((x) => { h += `<tr><td class="lbl">${esc(x.item)}</td><td class="r">${qty(x.units)}</td><td class="r">${money(x.sales)}</td></tr>`; });
+    h += `${tr('Total in-store sales', money(m.inStoreSales), 'total')}${tr('Discounts given', '-' + money(m.discounts).replace('-', ''), 'sub')}
+      ${tr('Tips received', money(m.tips), 'sub')}${tr('In-store net', money(m.inStoreNet), 'total')}</table></div>
+      <h2>Uber Eats</h2><div class="box"><table class="tbl">${tr('Uber subtotal', money(m.uberSubtotal))}${tr('Number of orders', m.uberOrders)}
+      ${tr('Commission', '-' + money(m.uberCommission).replace('-', ''), 'sub')}${tr('Delivery fees', '-' + money(m.uberDelivery).replace('-', ''), 'sub')}
+      ${tr('Uber net total', money(m.uberNet), 'total')}</table></div>
+      <h2>Sales per week (after discounts, with Uber)</h2><div class="box"><table class="tbl">`;
+    const names = ['Week 1 (days 1-7)', 'Week 2 (days 8-14)', 'Week 3 (days 15-21)', 'Week 4 (days 22-28)', 'Week 5 (days 29-31)'];
+    m.weekSales.forEach((v, i) => { h += tr(names[i], money(v)); });
+    h += `${tr('Total', money(m.weekSales.reduce((a, b) => a + b, 0)), 'total')}</table></div>
+      <p class="hint">Everything here is added up automatically from the Day entries. Tips are not counted as revenue in Profit.</p>`;
+    return h;
+  }
+
+  function profitView(m) {
+    const rev = m.revenue;
+    const pr = (v) => (rev ? pct(v / rev) : pct(0));
+    let h = `<div class="cards"><div class="card"><small>Net profit</small><b class="${sign(m.netProfit)}">${money(m.netProfit)}</b></div>
+      <div class="card"><small>Net margin</small><b>${pct(m.netMargin)}</b></div></div>
+      <h2>Settings</h2><div class="box">
+      <div class="field"><label>Cost basis</label>${sel('settings.costBasis', S.settings.costBasis, [[1, 'Actual purchases'], [2, 'Recipe estimate']])}</div>
+      <div class="field"><label>Days open this month</label>${inp('settings.daysOpen', S.settings.daysOpen)}</div>
+      <div class="field"><label>Desired monthly profit</label>${inp('settings.desiredProfit', S.settings.desiredProfit, { ph: '0' })}</div></div>
+      <h2>Profit summary</h2><div class="box scroll"><table class="tbl"><tr><th></th><th class="r">Amount</th><th class="r">% of rev.</th></tr>`;
+    const row = (l, v, cls = '') => `<tr class="${cls}"><td class="lbl">${esc(l)}</td><td class="r ${cls ? '' : ''}">${money(v)}</td><td class="r">${pr(v)}</td></tr>`;
+    h += row('In-store sales', m.inStoreSales) + row('Discounts given', -m.discounts) + row('Uber Eats orders (subtotal)', m.uberSubtotal)
+      + row('TOTAL REVENUE', rev, 'total') + row('Stock cost used', -m.stockCostUsed) + row('GROSS PROFIT', m.grossProfit, 'total')
+      + row('Uber commission + delivery fees', -m.uberFees) + row('Monthly expenses', -m.expensesTotal) + row('NET PROFIT', m.netProfit, 'total');
+    h += `</table></div><h2>Food cost check</h2><div class="box"><table class="tbl">
+      ${tr('Actual stock used (purchases + counts)', money(m.actualUsed))}${tr('Estimated by recipes', money(m.estTotal))}
+      ${tr('Difference (actual - estimated)', money(m.actualUsed - m.estTotal))}${tr('Actual food cost % of revenue', pct(m.foodCostActualPct))}
+      ${tr('Recipe food cost % of revenue', pct(m.foodCostEstPct))}</table>
+      <p class="hint">If actual is much higher than the estimate, you may have waste, over-portioning, spoilage, or purchases for Uber orders (their items are not in the sales quantities).</p></div>
+      <h2>Targets</h2><div class="box"><table class="tbl">${tr('Gross margin', pct(m.grossMargin))}${tr('Net margin', pct(m.netMargin))}
+      ${tr('Break-even revenue (covers expenses)', money(m.breakEven))}${tr('Break-even sales per open day', money(m.breakEvenPerDay))}
+      ${tr('Daily sales target for desired profit', money(m.dailyTarget))}${tr('Days with sales so far', m.daysWithSales)}
+      ${tr('Average sales per sales day', money(m.avgPerDay))}${tr('Projected month revenue', money(m.projected))}
+      ${tr('Status', `<span class="status ${m.status.startsWith('Above') ? 'pos' : m.status.startsWith('Below') ? 'neg' : ''}">${m.status}</span>`)}</table></div>
+      <h2>Profit per item</h2><div class="box scroll"><table class="tbl"><tr><th>Item</th><th class="r">Units</th><th class="r">Sales</th><th class="r">Est. cost</th><th class="r">Profit</th><th class="r">Margin</th></tr>`;
+    m.perItem.forEach((x) => {
+      h += `<tr><td class="lbl">${esc(x.item)}</td><td class="r">${qty(x.units)}</td><td class="r">${money(x.sales)}</td><td class="r">${money(x.estCost)}</td><td class="r">${money(x.profit)}</td><td class="r">${pct(x.margin)}</td></tr>`;
+    });
+    const tS = m.perItem.reduce((a, x) => a + x.sales, 0);
+    const tU = m.perItem.reduce((a, x) => a + x.units, 0);
+    h += `<tr class="total"><td class="lbl">Total</td><td class="r">${qty(tU)}</td><td class="r">${money(tS)}</td><td class="r">${money(m.estTotal)}</td><td class="r">${money(tS - m.estTotal)}</td><td class="r">${pct(tS ? (tS - m.estTotal) / tS : 0)}</td></tr></table></div>
+      <p class="hint">Cost basis "Actual purchases" uses what you really spent (purchases adjusted by the stock count); "Recipe estimate" uses the recipe cost. Break-even ignores Uber fees. Tips are not counted as revenue.</p>`;
+    return h;
+  }
+
+  function stockView(m) {
+    const wk = ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4', 'Wk 5'];
+    let h = `<div class="cards"><div class="card"><small>Month purchases</small><b>${money(m.purchases)}</b></div>
+      <div class="card"><small>Actual stock used</small><b>${money(m.actualUsed)}</b></div></div>
+      <h2>Weekly purchases</h2><div class="box"><table class="tbl">`;
+    ['Week 1 (days 1-7)', 'Week 2 (days 8-14)', 'Week 3 (days 15-21)', 'Week 4 (days 22-28)', 'Week 5 (days 29-31)'].forEach((n, i) => { h += tr(n, money(m.weekPurchases[i])); });
+    h += `</table></div><h2>Purchases by item</h2><div class="box scroll"><table class="tbl"><tr><th>Item</th><th>Unit</th><th class="r">Price</th><th class="r">Qty</th><th class="r">Cost</th></tr>`;
+    m.stock.forEach((x) => { h += `<tr><td class="lbl">${esc(x.name)}</td><td>${esc(x.unit)}</td><td class="r">${money(x.price)}</td><td class="r">${qty(x.qty)}</td><td class="r">${money(x.cost)}</td></tr>`; });
+    h += `${tr('Total', money(m.purchases), 'total')}</table></div>
+      <h2>Quantity per week</h2><div class="box scroll"><table class="tbl"><tr><th>Item</th>${wk.map((w) => `<th class="r">${w}</th>`).join('')}</tr>`;
+    m.stock.forEach((x) => { h += `<tr><td class="lbl">${esc(x.name)}</td>${x.qtyByWeek.map((v) => `<td class="r">${qty(v)}</td>`).join('')}</tr>`; });
+    h += `</table></div><h2>Stock count (month end)</h2><div class="box scroll"><table class="tbl"><tr><th>Item</th><th class="r">Opening</th><th class="r">Closing</th><th class="r">Open value</th><th class="r">Close value</th></tr>`;
+    m.stock.forEach((x) => {
+      const c = (S.stockCount && S.stockCount[x.name]) || {};
+      h += `<tr><td class="lbl">${esc(x.name)}</td><td>${inp(`stockCount.${x.name}.opening`, c.opening, { ph: '0', cls: 'w70' })}</td>
+        <td>${inp(`stockCount.${x.name}.closing`, c.closing, { ph: '0', cls: 'w70' })}</td><td class="r">${money(x.openingValue)}</td><td class="r">${money(x.closingValue)}</td></tr>`;
+    });
+    h += `<tr class="total"><td class="lbl" colspan="3">Total</td><td class="r">${money(m.openingValue)}</td><td class="r">${money(m.closingValue)}</td></tr></table></div>
+      <div class="box"><table class="tbl">${tr('Actual stock used', money(m.actualUsed), 'total')}</table></div>
+      <p class="hint">Opening = what you had on the 1st (last month's closing count). Closing = what is left on the last day. Actual stock used = opening value + purchases - closing value. If you skip the counts, it simply equals your purchases.</p>`;
+    return h;
+  }
+
+  function historyView(m) {
+    const sh = C.calcStockHistory(S.stockHistory);
+    const live = { sales: m.revenue, stock: m.stockCostUsed, exp: m.uberFees + m.expensesTotal };
+    const liveNet = live.sales - live.stock - live.exp;
+    let h = `<h2>This month (live)</h2><div class="box scroll"><table class="tbl"><tr><th>Sales</th><th class="r">Stock cost</th><th class="r">Expenses</th><th class="r">Net profit</th><th class="r">Margin</th></tr>
+      <tr><td>${money(live.sales)}</td><td class="r">${money(live.stock)}</td><td class="r">${money(live.exp)}</td><td class="r ${sign(liveNet)}">${money(liveNet)}</td><td class="r">${pct(live.sales ? liveNet / live.sales : 0)}</td></tr></table></div>
+      <h2>Monthly record</h2><div class="box scroll"><table class="tbl"><tr><th>Month</th><th class="r">Sales</th><th class="r">Stock cost</th><th class="r">Expenses</th><th class="r">Net profit</th><th class="r">Margin</th></tr>`;
+    let ts = 0, tc = 0, te = 0;
+    MONTHS.forEach((mn, i) => {
+      const r = S.monthlyRecord[i] || {};
+      const s = num(r.sales), c = num(r.stockCost), e = num(r.expenses);
+      ts += s; tc += c; te += e;
+      const net = s - c - e;
+      h += `<tr><td class="lbl">${mn}</td><td>${inp(`monthlyRecord.${i}.sales`, r.sales, { cls: 'w90' })}</td><td>${inp(`monthlyRecord.${i}.stockCost`, r.stockCost, { cls: 'w90' })}</td>
+        <td>${inp(`monthlyRecord.${i}.expenses`, r.expenses, { cls: 'w90' })}</td><td class="r ${sign(net)}">${money(net)}</td><td class="r">${pct(s ? net / s : 0)}</td></tr>`;
+    });
+    const tn = ts - tc - te;
+    h += `<tr class="total"><td class="lbl">Year</td><td class="r">${money(ts)}</td><td class="r">${money(tc)}</td><td class="r">${money(te)}</td><td class="r ${sign(tn)}">${money(tn)}</td><td class="r">${pct(ts ? tn / ts : 0)}</td></tr></table></div>
+      <div class="row"><select data-act="savemonthidx">${MONTHS.map((n, i) => `<option value="${i}"${i === saveIdx ? ' selected' : ''}>${n}</option>`).join('')}</select>
+      <button class="primary" data-act="savemonth">Save live month here</button></div>
+      <p class="hint">Saves the "this month (live)" numbers into the chosen month. Expenses include Uber fees.</p>
+      <h2>Weekly stock history</h2><div class="box scroll"><table class="tbl"><tr><th>Week</th><th>From</th><th>To</th><th class="r">Stock</th><th class="r">Sales</th><th class="r">Stock %</th><th></th></tr>`;
+    sh.list.forEach((r, i) => {
+      h += `<tr><td>${inp(`stockHistory.${i}.label`, r.label, { t: 'text', cls: 'w90' })}</td><td>${inp(`stockHistory.${i}.from`, r.from, { t: 'date', cls: 'w90' })}</td>
+        <td>${inp(`stockHistory.${i}.to`, r.to, { t: 'date', cls: 'w90' })}</td><td>${inp(`stockHistory.${i}.stock`, r.stock, { cls: 'w90' })}</td>
+        <td>${inp(`stockHistory.${i}.sales`, r.sales, { cls: 'w90' })}</td><td class="r">${r.ratio === null ? '' : pct(r.ratio)}</td>
+        <td><button class="danger" data-act="delweek" data-i="${i}" aria-label="Delete week">✕</button></td></tr>`;
+    });
+    h += `<tr class="total"><td class="lbl" colspan="3">Total</td><td class="r">${money(sh.totalStock)}</td><td class="r">${money(sh.totalSales)}</td><td class="r">${sh.ratioTotal === null ? '' : pct(sh.ratioTotal)}</td><td></td></tr>
+      <tr class="sub"><td class="lbl" colspan="3">Average per week</td><td class="r">${money(sh.avgWeek)}</td><td colspan="3"></td></tr></table></div>
+      <div class="row"><button data-act="addweek">+ Add week</button></div>
+      <h2>Stock by calendar month</h2><div class="box"><table class="tbl"><tr><th>Month</th><th class="r">Stock</th><th class="r">% of total</th></tr>`;
+    sh.months.forEach((x) => { h += `<tr><td class="lbl">${esc(x.label)}</td><td class="r">${money(x.stock)}</td><td class="r">${pct(x.pct)}</td></tr>`; });
+    h += `${tr('Total', money(sh.monthsTotal), 'total')}</table></div>
+      <p class="hint">Weeks that cross two months are split by days. Sales are optional; fill them in to see stock as a % of sales.</p>`;
+    return h;
+  }
+
+  function setupView(m) {
+    const gramsItems = Object.keys(S.recipe.grams);
+    let h = `<h2>This month</h2><div class="box"><div class="field"><label>Month name</label>${inp('monthLabel', S.monthLabel, { t: 'text', ph: 'e.g. December 2026' })}</div></div>
+      <h2>Selling prices</h2><div class="box"><div class="field"><label>New prices start on day</label>${inp('prices.startDay', S.prices.startDay, { cls: 'w70' })}</div>
+      <table class="tbl"><tr><th>Item</th><th class="r">New price</th><th class="r">Old price</th></tr>`;
+    S.items.forEach((it) => {
+      const p = S.prices.items[it] || {};
+      h += `<tr><td class="lbl">${esc(it)}</td><td>${inp(`prices.items.${it}.new`, p.new, { cls: 'w90' })}</td><td>${inp(`prices.items.${it}.old`, p.old, { cls: 'w90' })}</td></tr>`;
+    });
+    h += `</table></div><h2>Purchase prices</h2><div class="box"><table class="tbl"><tr><th>Item</th><th>Unit</th><th class="r">Price</th></tr>`;
+    S.stock.forEach((it, i) => { h += `<tr><td class="lbl">${esc(it.name)}</td><td>${esc(it.unit)}</td><td>${inp(`stock.${i}.price`, it.price, { cls: 'w90' })}</td></tr>`; });
+    h += `</table></div><h2>Recipes</h2><div class="box">`;
+    gramsItems.forEach((it) => { h += `<div class="field"><label>${esc(it)} (grams per portion)</label>${inp(`recipe.grams.${it}`, S.recipe.grams[it], { cls: 'w90' })}</div>`; });
+    h += `<div class="field"><label>Papas portions per kilo</label>${inp('recipe.papasPerKilo', S.recipe.papasPerKilo, { cls: 'w90' })}</div>
+      <div class="field"><label>Salad per sandwich ($)</label>${inp('recipe.saladPerSandwich', S.recipe.saladPerSandwich, { cls: 'w90' })}</div></div>
+      <h2>Estimated cost per item</h2><div class="box"><table class="tbl">`;
+    S.items.forEach((it) => { h += tr(it, money(m.cost[it] || 0)); });
+    h += `</table></div><h2>Uber Eats</h2><div class="box">
+      <div class="field"><label>Commission rate (0.03 = 3%)</label>${inp('uber.commission', S.uber.commission, { cls: 'w90' })}</div>
+      <div class="field"><label>Delivery fee per order</label>${inp('uber.fee', S.uber.fee, { cls: 'w90' })}</div></div>
+      <h2>Monthly expenses</h2><div class="box">`;
+    S.expenses.forEach((e, i) => { h += `<div class="field"><label>${inp(`expenses.${i}.name`, e.name, { t: 'text' })}</label>${inp(`expenses.${i}.amount`, e.amount, { cls: 'w90', ph: '0' })}</div>`; });
+    h += `<table class="tbl">${tr('Total expenses', money(m.expensesTotal), 'total')}</table></div>
+      <h2>Month actions</h2><div class="box">
+      <p class="hint" style="margin-top:0">When the month ends: save it in History, then start a new month. Closing stock becomes the next opening stock; prices and expenses stay.</p>
+      <div class="row"><button class="primary" data-act="newmonth">Start a new month</button></div></div>
+      <h2>Backup</h2><div class="box">
+      <p class="hint" style="margin-top:0">Your data is stored only in this browser. Export a backup file now and then, and to move it to another phone or computer.</p>
+      <div class="row"><button data-act="export">Export backup</button><button data-act="import">Import backup</button><button class="danger" data-act="reset">Reset everything</button></div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden></div>`;
+    return h;
+  }
+
+  // ---------- render / morph ----------
+  const viewEl = document.getElementById('view');
+  function build() {
+    const m = C.calcMonth(S);
+    switch (view) {
+      case 'summary': return summaryView(m);
+      case 'profit': return profitView(m);
+      case 'stock': return stockView(m);
+      case 'history': return historyView(m);
+      case 'setup': return setupView(m);
+      default: return dayView();
+    }
+  }
+  function syncAttrs(a, b) {
+    Array.from(a.attributes).forEach((at) => {
+      if (!b.hasAttribute(at.name) && !(a.nodeName === 'DETAILS' && at.name === 'open') && !(a.nodeName === 'INPUT' && at.name === 'value')) a.removeAttribute(at.name);
+    });
+    Array.from(b.attributes).forEach((at) => {
+      if (a.nodeName === 'INPUT' && at.name === 'value') return;
+      if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+    });
+  }
+  function morph(a, b) {
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b.cloneNode(true)); return; }
+    if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; }
+    if (a.nodeType !== 1) return;
+    syncAttrs(a, b);
+    if (a.nodeName === 'INPUT') {
+      if (a.type === 'file') return;
+      const v = b.getAttribute('value') || '';
+      if (a !== document.activeElement && a.value !== v) a.value = v;
+      return;
+    }
+    morphChildren(a, b);
+    if (a.nodeName === 'SELECT' && a !== document.activeElement) {
+      const o = b.querySelector('option[selected]');
+      if (o) a.value = o.value;
+    }
+  }
+  function morphChildren(a, b) {
+    const ac = Array.from(a.childNodes);
+    const bc = Array.from(b.childNodes);
+    for (let i = 0; i < bc.length; i++) {
+      if (!ac[i]) a.appendChild(bc[i].cloneNode(true));
+      else morph(ac[i], bc[i]);
+    }
+    for (let i = ac.length - 1; i >= bc.length; i--) a.removeChild(ac[i]);
+  }
+  function paint(hard) {
+    const html = build();
+    if (hard) { viewEl.innerHTML = html; window.scrollTo(0, 0); }
+    else {
+      const tmp = document.createElement('main');
+      tmp.innerHTML = html;
+      morphChildren(viewEl, tmp);
+    }
+    document.getElementById('monthLabel').textContent = S.monthLabel || '';
+    document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  }
+
+  // ---------- events ----------
+  function onEdit(el) {
+    if (!el.dataset || !el.dataset.path) return;
+    let raw = el.value;
+    if (el.dataset.t === 'num') {
+      const clean = raw.replace(/[^0-9.,-]/g, '');
+      if (clean !== raw) { el.value = clean; raw = clean; }
+    }
+    setPath(el.dataset.path, raw);
+    save();
+    paint(false);
+  }
+  viewEl.addEventListener('input', (e) => onEdit(e.target));
+  viewEl.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.dataset.act === 'pickday') { curDay = Number(el.value); paint(false); return; }
+    if (el.dataset.act === 'savemonthidx') { saveIdx = Number(el.value); return; }
+    if (el.type === 'file') { importFile(el.files[0]); el.value = ''; return; }
+    onEdit(el);
+  });
+
+  document.getElementById('nav').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-view]');
+    if (!b) return;
+    view = b.dataset.view;
+    paint(true);
+  });
+
+  viewEl.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'prev') { curDay = curDay > 1 ? curDay - 1 : 31; paint(false); window.scrollTo(0, 0); }
+    else if (act === 'next') { curDay = curDay < 31 ? curDay + 1 : 1; paint(false); window.scrollTo(0, 0); }
+    else if (act === 'addweek') {
+      const rows = S.stockHistory;
+      const last = rows[rows.length - 1];
+      const start = last && C.dayNum(last.to) !== null ? C.dayNum(last.to) + 1 : Math.floor(Date.now() / 86400000);
+      const iso = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
+      const fmt = (n) => { const d = new Date(n * 86400000); return d.toLocaleString('en', { month: 'short', timeZone: 'UTC' }) + ' ' + d.getUTCDate(); };
+      rows.push({ label: fmt(start) + '-' + fmt(start + 6), from: iso(start), to: iso(start + 6), stock: '', sales: '' });
+      save(); paint(false);
+    } else if (act === 'delweek') {
+      if (confirm('Delete this week?')) { S.stockHistory.splice(Number(b.dataset.i), 1); save(); paint(false); }
+    } else if (act === 'savemonth') {
+      const m = C.calcMonth(S);
+      S.monthlyRecord[saveIdx] = { sales: Math.round(m.revenue), stockCost: Math.round(m.stockCostUsed), expenses: Math.round(m.uberFees + m.expensesTotal) };
+      save(); paint(false); alert('Saved into ' + MONTHS[saveIdx] + '.');
+    } else if (act === 'newmonth') {
+      if (!confirm('Start a new month? All day entries are cleared. Closing stock becomes the new opening stock. Prices and expenses stay. (Save this month in History first.)')) return;
+      S.stock.forEach((it) => {
+        const c = (S.stockCount && S.stockCount[it.name]) || {};
+        S.stockCount[it.name] = { opening: has(c.closing) ? c.closing : '', closing: '' };
+      });
+      S.days = {}; S.monthLabel = ''; curDay = 1;
+      save(); paint(true);
+    } else if (act === 'export') {
+      const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'don-kebab-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } else if (act === 'import') {
+      document.getElementById('importFile').click();
+    } else if (act === 'reset') {
+      if (confirm('Delete ALL data in this browser and go back to the starting values?')) {
+        S = clone(window.DEFAULTS); save(); paint(true);
+      }
+    }
+  });
+
+  function importFile(file) {
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(r.result);
+        if (!d || !Array.isArray(d.items) || typeof d.days !== 'object') throw new Error('bad file');
+        S = Object.assign(clone(window.DEFAULTS), d);
+        save(); paint(true); alert('Backup imported.');
+      } catch (err) { alert('That file is not a valid backup.'); }
+    };
+    r.readAsText(file);
+  }
+
+  paint(true);
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+
+</script>
+</body>
+</html>
