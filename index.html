@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Don Kebab Tracker</title>
   <meta name="theme-color" content="#b4501e">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%A5%99%3C/text%3E%3C/svg%3E">
+    <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%A5%99%3C/text%3E%3C/svg%3E">
   <style>
 :root {
   --bg: #faf6f1; --card: #ffffff; --text: #231a14; --muted: #7a6c62; --line: #e7ddd3;
@@ -780,6 +782,7 @@ window.DEFAULTS = {
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* Don Kebab Tracker - UI. Data lives in this browser (localStorage); use Setup > Backup to export it. */
 (function () {
@@ -799,7 +802,40 @@ window.DEFAULTS = {
   let view = 'day';
   let curDay = Math.min(31, new Date().getDate());
   let saveIdx = Math.min(11, Math.max(0, new Date().getMonth()));
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } };
+  // ---------- cloud sync (Supabase) ----------
+  const SUPABASE_URL = 'https://xducfusaaeokmnywstqi.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_QdGnlCBOVplQY3ggeHTr_w_QwKmKojC'; // publishable key: safe in the browser, data is protected by row-level security
+  let sb = null, cloudUser = null, cloudMsg = '', syncTimer = null, decidedFor = null;
+  try { if (window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { sb = null; }
+  function setCloudMsg(t) { cloudMsg = t; if (view === 'setup') paint(false); }
+  function scheduleSync() {
+    if (!sb || !cloudUser) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(pushCloud, 1500);
+  }
+  async function pushCloud() {
+    if (!sb || !cloudUser) return;
+    const { error } = await sb.from('kebab_data').upsert({ user_id: cloudUser.id, data: S, updated_at: new Date().toISOString() });
+    setCloudMsg(error ? 'Could not sync: ' + error.message : 'Synced ' + new Date().toLocaleTimeString());
+  }
+  async function afterSignIn() {
+    if (!sb || !cloudUser || decidedFor === cloudUser.id) return;
+    decidedFor = cloudUser.id;
+    const { data, error } = await sb.from('kebab_data').select('data').eq('user_id', cloudUser.id).maybeSingle();
+    if (error) { setCloudMsg('Could not read cloud data: ' + error.message); return; }
+    if (!data) { await pushCloud(); return; }
+    const untouched = JSON.stringify(S) === JSON.stringify(clone(window.DEFAULTS));
+    if (untouched || confirm('Your account already has saved data in the cloud.\n\nOK = load the cloud data on this device (replaces what is here).\nCancel = keep this device\'s data and overwrite the cloud.')) {
+      S = Object.assign(clone(window.DEFAULTS), data.data || {});
+      try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+      paint(true); setCloudMsg('Loaded your cloud data.');
+    } else { await pushCloud(); }
+  }
+  if (sb) {
+    sb.auth.getSession().then(({ data }) => { cloudUser = data.session ? data.session.user : null; afterSignIn(); if (view === 'setup') paint(false); });
+    sb.auth.onAuthStateChange((_ev, session) => { cloudUser = session ? session.user : null; if (!cloudUser) decidedFor = null; else afterSignIn(); if (view === 'setup') paint(false); });
+  }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full or blocked */ } scheduleSync(); };
 
   // ---------- formatting ----------
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1001,6 +1037,20 @@ window.DEFAULTS = {
     return h;
   }
 
+  function accountBox() {
+    if (!sb) return '<h2>Account</h2><div class="box"><p class="hint" style="margin:0">Cloud sync needs an internet connection to load. Reopen the app online.</p></div>';
+    if (cloudUser) {
+      return `<h2>Account</h2><div class="box"><p class="hint" style="margin-top:0">Signed in as <b>${esc(cloudUser.email)}</b>. Your data syncs automatically.</p>
+        ${cloudMsg ? `<p class="hint">${esc(cloudMsg)}</p>` : ''}
+        <div class="row"><button data-act="cloudsync">Sync now</button><button data-act="signout">Sign out</button></div></div>`;
+    }
+    return `<h2>Account</h2><div class="box"><p class="hint" style="margin-top:0">Sign in to keep your data in the cloud and use it on other devices.</p>
+      <div class="field"><label>Email</label><input class="in txt" type="email" id="acctEmail" autocomplete="username"></div>
+      <div class="field"><label>Password</label><input class="in txt" type="password" id="acctPass" autocomplete="current-password"></div>
+      ${cloudMsg ? `<p class="hint">${esc(cloudMsg)}</p>` : ''}
+      <div class="row"><button class="primary" data-act="signin">Sign in</button><button data-act="signup">Create account</button></div></div>`;
+  }
+
   function setupView(m) {
     const gramsItems = Object.keys(S.recipe.grams);
     let h = `<h2>This month</h2><div class="box"><div class="field"><label>Month name</label>${inp('monthLabel', S.monthLabel, { t: 'text', ph: 'e.g. December 2026' })}</div></div>
@@ -1027,6 +1077,7 @@ window.DEFAULTS = {
       <h2>Month actions</h2><div class="box">
       <p class="hint" style="margin-top:0">When the month ends: save it in History, then start a new month. Closing stock becomes the next opening stock; prices and expenses stay.</p>
       <div class="row"><button class="primary" data-act="newmonth">Start a new month</button></div></div>
+      ${accountBox()}
       <h2>Backup</h2><div class="box">
       <p class="hint" style="margin-top:0">Your data is stored only in this browser. Export a backup file now and then, and to move it to another phone or computer.</p>
       <div class="row"><button data-act="export">Export backup</button><button data-act="import">Import backup</button><button class="danger" data-act="reset">Reset everything</button></div>
@@ -1128,6 +1179,20 @@ window.DEFAULTS = {
     const act = b.dataset.act;
     if (act === 'prev') { curDay = curDay > 1 ? curDay - 1 : 31; paint(false); window.scrollTo(0, 0); }
     else if (act === 'next') { curDay = curDay < 31 ? curDay + 1 : 1; paint(false); window.scrollTo(0, 0); }
+    else if (act === 'signin' || act === 'signup') {
+      const email = (document.getElementById('acctEmail') || {}).value || '';
+      const pass = (document.getElementById('acctPass') || {}).value || '';
+      if (!email || pass.length < 6) { setCloudMsg('Enter your email and a password of at least 6 characters.'); return; }
+      setCloudMsg(act === 'signin' ? 'Signing in...' : 'Creating account...');
+      (act === 'signin' ? sb.auth.signInWithPassword({ email, password: pass }) : sb.auth.signUp({ email, password: pass }))
+        .then(({ data, error }) => {
+          if (error) { setCloudMsg(error.message); return; }
+          if (act === 'signup' && !data.session) setCloudMsg('Account created. Check your email to confirm it, then sign in.');
+          else setCloudMsg('');
+        });
+    }
+    else if (act === 'signout') { sb.auth.signOut().then(() => setCloudMsg('Signed out.')); }
+    else if (act === 'cloudsync') { pushCloud(); }
     else if (act === 'addweek') {
       const rows = S.stockHistory;
       const last = rows[rows.length - 1];
